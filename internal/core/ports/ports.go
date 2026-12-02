@@ -35,6 +35,12 @@ type ActivityRepository interface {
 	Remove(ctx context.Context, activity models.Activity) error
 }
 
+// TimePrecisionReporter is implemented by an ActivityRepository that keeps times coarser than it is
+// given them, like the Bartib file that keeps minutes: Find returns them truncated to TimePrecision.
+type TimePrecisionReporter interface {
+	TimePrecision() time.Duration
+}
+
 type NotesRepository interface {
 	Save(ctx context.Context, activityID string, date time.Time, notes string, tags []string) error
 	Get(ctx context.Context, activityID string, date time.Time) (string, []string, error)

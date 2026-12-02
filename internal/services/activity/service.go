@@ -47,13 +47,13 @@ func (s *service) Start(ctx context.Context, req models.StartActivityRequest) (*
 		}
 	}
 
-	newActivity := models.Activity{
+	newActivity := s.stored(models.Activity{
 		Description: req.Description,
 		Project:     req.Project,
 		StartTime:   startTime,
 		Notes:       req.Notes,
 		Tags:        req.Tags,
-	}
+	})
 
 	if saveErr := s.repo.Save(ctx, newActivity); saveErr != nil {
 		return nil, errors.Wrap(saveErr, "save activity")
@@ -66,6 +66,23 @@ func (s *service) Start(ctx context.Context, req models.StartActivityRequest) (*
 	}
 
 	return &newActivity, nil
+}
+
+// stored returns activity with its times as the repository keeps them, so notes are keyed by the
+// start time that Find reads back.
+func (s *service) stored(activity models.Activity) models.Activity {
+	reporter, ok := s.repo.(ports.TimePrecisionReporter)
+	if !ok {
+		return activity
+	}
+
+	precision := reporter.TimePrecision()
+	activity.StartTime = activity.StartTime.Truncate(precision)
+	if activity.EndTime != nil {
+		endTime := activity.EndTime.Truncate(precision)
+		activity.EndTime = &endTime
+	}
+	return activity
 }
 
 func (s *service) Stop(ctx context.Context, req models.StopActivityRequest) (*models.Activity, error) {
@@ -165,14 +182,14 @@ func (s *service) StopAfterWorkingHours(ctx context.Context, hours models.Workin
 }
 
 func (s *service) Add(ctx context.Context, req models.AddActivityRequest) (*models.Activity, error) {
-	newActivity := models.Activity{
+	newActivity := s.stored(models.Activity{
 		Description: req.Description,
 		Project:     req.Project,
 		StartTime:   req.StartTime,
 		EndTime:     &req.EndTime,
 		Notes:       req.Notes,
 		Tags:        req.Tags,
-	}
+	})
 
 	if saveErr := s.repo.Save(ctx, newActivity); saveErr != nil {
 		return nil, errors.Wrap(saveErr, "save activity")
@@ -391,7 +408,7 @@ func (s *service) Update(
 		return nil, err
 	}
 
-	updated := req.Apply(current)
+	updated := s.stored(req.Apply(current))
 
 	if updated.StartTime.IsZero() {
 		return nil, errors.New("start time is required")

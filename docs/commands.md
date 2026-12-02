@@ -61,6 +61,9 @@ tock start -p "Backend" -d "API implementation" --json                          
 - `--tag strings`: Activity tags
 - `--json`: Output the created activity as JSON
 
+The default file backend stores minutes only, so there the start time drops its seconds: `--json`
+prints the start that `current` reads back, and the notes and tags stay with it.
+
 ---
 
 ### `stop` (alias: `s`)

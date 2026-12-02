@@ -237,3 +237,43 @@ func TestFileBackendJSONCommands(t *testing.T) {
 	require.Len(t, exported, 1)
 	assert.Equal(t, "Overnight", exported[0].Description)
 }
+
+// The Bartib file keeps minutes, so a start without --time must still find its notes and tags.
+func TestFileBackendStartKeepsNotesWithoutTime(t *testing.T) {
+	tempDir := t.TempDir()
+	binPath := filepath.Join(tempDir, "tock")
+	dataPath := filepath.Join(tempDir, "tock.txt")
+
+	buildOut, err := exec.Command("go", "build", "-o", binPath, "../../cmd/tock/main.go").CombinedOutput()
+	require.NoError(t, err, "failed to build binary: %s", string(buildOut))
+
+	runTock := func(args ...string) (string, string, error) {
+		cmd := exec.Command(binPath, args...)
+		cmd.Env = append(os.Environ(),
+			"TOCK_BACKEND=file",
+			"TOCK_FILE_PATH="+dataPath,
+			"TOCK_CHECK_UPDATES=false",
+			"HOME="+tempDir,
+		)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout = &stdout
+		cmd.Stderr = &stderr
+		runErr := cmd.Run()
+		return stdout.String(), stderr.String(), runErr
+	}
+
+	stdout, stderr, err := runTock("start", "-p", "p", "-d", "d", "--note", "[[Daily]]", "--tag", "api", "--json")
+	require.NoError(t, err, stderr)
+	var started models.Activity
+	require.NoError(t, json.Unmarshal([]byte(stdout), &started))
+	assert.Zero(t, started.StartTime.Second(), "start reports the minute the file keeps")
+
+	stdout, stderr, err = runTock("current", "--json")
+	require.NoError(t, err, stderr)
+	var current []models.Activity
+	require.NoError(t, json.Unmarshal([]byte(stdout), &current))
+	require.Len(t, current, 1)
+	assert.True(t, current[0].StartTime.Equal(started.StartTime))
+	assert.Equal(t, "[[Daily]]", current[0].Notes)
+	assert.Equal(t, []string{"api"}, current[0].Tags)
+}

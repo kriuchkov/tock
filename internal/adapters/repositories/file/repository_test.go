@@ -3,6 +3,7 @@ package file_test
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/kriuchkov/tock/internal/adapters/repositories/file"
 	"github.com/kriuchkov/tock/internal/core/models"
+	"github.com/kriuchkov/tock/internal/core/ports"
 	"github.com/kriuchkov/tock/internal/timeutil"
 )
 
@@ -147,6 +149,22 @@ func TestRepository_FindLast(t *testing.T) {
 	last, err := repo.FindLast(context.Background())
 	require.NoError(t, err)
 	assert.Equal(t, "Task 3", last.Description)
+}
+
+func TestRepository_ReportsMinutePrecision(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tock.txt")
+	repo := file.NewRepository(path)
+
+	reporter, ok := repo.(ports.TimePrecisionReporter)
+	require.True(t, ok, "the Bartib file must report that it drops seconds")
+	assert.Equal(t, time.Minute, reporter.TimePrecision())
+
+	start := time.Date(2026, time.December, 2, 12, 42, 11, 0, time.Local)
+	require.NoError(t, repo.Save(context.Background(), models.Activity{Project: "p", Description: "d", StartTime: start}))
+
+	stored, err := repo.FindLast(context.Background())
+	require.NoError(t, err)
+	assert.True(t, stored.StartTime.Equal(start.Truncate(reporter.TimePrecision())))
 }
 
 func TestRepository_Save(t *testing.T) {

@@ -24,6 +24,11 @@ func NewRepository(filePath string) ports.ActivityRepository {
 	return &repository{filePath: filePath}
 }
 
+// TimePrecision reports that the Bartib format keeps times to the minute.
+func (r *repository) TimePrecision() time.Duration {
+	return time.Minute
+}
+
 func (r *repository) Find(_ context.Context, filter models.ActivityFilter) ([]models.Activity, error) {
 	f, err := os.Open(r.filePath)
 	if err != nil {
