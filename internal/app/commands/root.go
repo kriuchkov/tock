@@ -15,6 +15,10 @@ const (
 	appName                              = "tock"
 	cmdVersion                           = "version"
 	cmdConfig                            = "config"
+	flagBackend                          = "backend"
+	flagFile                             = "file"
+	flagConfig                           = "config"
+	flagLang                             = "lang"
 )
 
 var loadRuntime = appruntime.Load
@@ -61,10 +65,10 @@ func NewRootCmd() *cobra.Command {
 		},
 	}
 
-	cmd.PersistentFlags().StringVarP(&filePath, "file", "f", "", defaultText("root.flag.file"))
-	cmd.PersistentFlags().StringVarP(&backend, "backend", "b", "", defaultText("root.flag.backend"))
-	cmd.PersistentFlags().StringVar(&configPath, "config", "", defaultText("root.flag.config"))
-	cmd.PersistentFlags().StringVar(&language, "lang", "", defaultText("root.flag.lang"))
+	cmd.PersistentFlags().StringVarP(&filePath, flagFile, "f", "", defaultText("root.flag.file"))
+	cmd.PersistentFlags().StringVarP(&backend, flagBackend, "b", "", defaultText("root.flag.backend"))
+	cmd.PersistentFlags().StringVar(&configPath, flagConfig, "", defaultText("root.flag.config"))
+	cmd.PersistentFlags().StringVar(&language, flagLang, "", defaultText("root.flag.lang"))
 
 	cmd.AddCommand(NewStartCmd())
 	cmd.AddCommand(NewStopCmd())
@@ -108,9 +112,9 @@ func getRuntime(cmd *cobra.Command) *appruntime.Runtime {
 }
 
 func getServiceForCompletion(cmd *cobra.Command) (ports.ActivityResolver, error) {
-	configPath, _ := cmd.Root().PersistentFlags().GetString("config")
-	backend, _ := cmd.Root().PersistentFlags().GetString("backend")
-	filePath, _ := cmd.Root().PersistentFlags().GetString("file")
+	configPath, _ := cmd.Root().PersistentFlags().GetString(flagConfig)
+	backend, _ := cmd.Root().PersistentFlags().GetString(flagBackend)
+	filePath, _ := cmd.Root().PersistentFlags().GetString(flagFile)
 
 	return loadCompletionService(cmd.Context(), appruntime.Request{
 		Backend:    backend,

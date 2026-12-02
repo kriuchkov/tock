@@ -14,12 +14,12 @@ import (
 func rootPassthroughFlags(cmd *cobra.Command) []string {
 	var args []string
 	root := cmd.Root().PersistentFlags()
-	for _, name := range []string{"backend", "file", "config", "lang"} {
+	for _, name := range []string{flagBackend, flagFile, flagConfig, flagLang} {
 		v, err := root.GetString(name)
 		if err != nil || v == "" {
 			continue
 		}
-		if name == "file" || name == "config" {
+		if name == flagFile || name == flagConfig {
 			if abs, absErr := filepath.Abs(v); absErr == nil {
 				v = abs
 			}
