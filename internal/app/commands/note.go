@@ -53,7 +53,7 @@ func runNoteCmd(cmd *cobra.Command, args []string, opts *noteOptions) error {
 
 	out := cmd.OutOrStdout()
 	if opts.JSONOutput {
-		return writeJSONTo(out, updated)
+		return writeKeyedActivityJSONTo(ctx, out, rt.ActivityService, *updated)
 	}
 
 	fmt.Fprintln(out, text(cmd, "note.done"))

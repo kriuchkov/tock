@@ -25,6 +25,11 @@ func TestRunCurrentCmdJSONUsesCommandWriter(t *testing.T) {
 				EndTime:     &end,
 			}}, nil
 		},
+		keysFn: func(_ context.Context, activities []models.Activity) ([]string, error) {
+			require.Len(t, activities, 1)
+			assert.Equal(t, "active", activities[0].Description)
+			return []string{"2026-03-14-01"}, nil
+		},
 	}
 
 	cmd := newTestCLICommand(service)
@@ -33,8 +38,24 @@ func TestRunCurrentCmdJSONUsesCommandWriter(t *testing.T) {
 
 	err := runCurrentCmd(cmd, &currentOptions{JSONOutput: true})
 	require.NoError(t, err)
+	assert.Contains(t, out.String(), "\"key\": \"2026-03-14-01\"")
 	assert.Contains(t, out.String(), "\"project\": \"tock\"")
 	assert.Contains(t, out.String(), "\"description\": \"active\"")
+}
+
+func TestRunCurrentCmdJSONEmptyIsArray(t *testing.T) {
+	service := &stubActivityResolver{
+		listFn: func(context.Context, models.ActivityFilter) ([]models.Activity, error) {
+			return nil, nil
+		},
+	}
+
+	cmd := newTestCLICommand(service)
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+
+	require.NoError(t, runCurrentCmd(cmd, &currentOptions{JSONOutput: true}))
+	assert.JSONEq(t, `[]`, out.String())
 }
 
 func TestRunCurrentCmdEmptyWritesNotice(t *testing.T) {

@@ -73,6 +73,9 @@ func TestRunNoteCmdUsesIndexAndWritesJSON(t *testing.T) {
 			updated.Notes = note
 			return &updated, nil
 		},
+		keysFn: func(_ context.Context, activities []models.Activity) ([]string, error) {
+			return models.DayKeys([]models.Activity{second, first}, activities), nil
+		},
 	}
 
 	cmd := newTestCLICommand(service)
@@ -83,6 +86,7 @@ func TestRunNoteCmdUsesIndexAndWritesJSON(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, "cleanup", gotActivity.Description)
+	assert.Contains(t, out.String(), "\"key\": \"2026-03-14-01\"")
 	assert.Contains(t, out.String(), "\"description\": \"cleanup\"")
 	assert.Contains(t, out.String(), "\"notes\": \"backfilled\"")
 	assert.Contains(t, out.String(), "\"project\": \"tock\"")

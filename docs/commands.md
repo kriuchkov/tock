@@ -150,7 +150,7 @@ tock note 2026-03-14-01 "Confirmed decisions" --json # Output updated activity a
 
 **Flags:**
 
-- `--json`: Output the updated activity as JSON
+- `--json`: Output the updated activity as JSON, with its `key`
 
 ---
 
@@ -174,7 +174,7 @@ tock tag 2026-03-14-01 review urgent --json   # Output updated activity as JSON
 
 **Flags:**
 
-- `--json`: Output the updated activity as JSON
+- `--json`: Output the updated activity as JSON, with its `key`
 
 ---
 
@@ -219,7 +219,7 @@ tock edit 2026-03-14-02 -e 17:30 --json          # Output the updated activity a
 - `--note`: Replace the activity notes
 - `--tag`: Replace the activity tags
 - `--clear-end`: Drop the end time so the activity is running again
-- `--json`: Output the updated activity as JSON
+- `--json`: Output the updated activity as JSON, with its `key`
 
 **Editor keys:** `left`/`right` change the day, `up`/`down` select an entry, `enter` opens the form
 and saves it, `tab` moves between fields, `ctrl+u` clears a field, `esc` goes back, `q` quits.
@@ -500,6 +500,11 @@ tock current --format "{{.Duration}}"               # Show only duration
 tock current --format "{{.DurationHMS}}"            # Show duration in HH:MM:SS format
 ```
 
+**Flags:**
+
+- `--json`: Output the running activities as a JSON array, each with its `key`
+- `-F, --format string`: Go template for each running activity
+
 ### `last` (alias: `lt`)
 
 List recent activities.
@@ -520,6 +525,7 @@ tock last -n 20  # Show last 20 activities
 **Flags:**
 
 - `-n, --number int`: Number of activities to show (default 10)
+- `--json`: Output as a JSON array, each activity with its `key`
 
 ---
 
@@ -568,9 +574,26 @@ tock report --today --summary --json              # Project totals as JSON
 - `-d, --description string`: Filter by description
 - `-s, --summary`: Show only project summaries
 - `--total-only`: Show only total duration
-- `--json`: Output in JSON format; with `--summary`, an object with `projects` (`project`, `duration`) and `total`
+- `--json`: Output in JSON format: an array of activities, each with its `key`; with `--summary`, an object with `projects` (`project`, `duration`) and `total`
 
 The date selectors `--today`, `--yesterday`, `--week`, `--month`, `--quarter`, `--year`, `--date`, and `--from`/`--to` are mutually exclusive. Either range endpoint may be omitted.
+
+The `key` in activity JSON (`report`, `current`, `last`, `note`, `tag`, `edit`) is the `YYYY-MM-DD-NN` key that
+`edit`, `note`, `tag` and `remove` take. It counts the entry among everything that started on its day, so an
+entry the report clips to the range keeps the key of the day it started:
+
+```json
+[
+  {
+    "description": "Release",
+    "project": "Backend",
+    "start_time": "2026-03-14T00:00:00+01:00",
+    "end_time": "2026-03-14T01:00:00+01:00",
+    "duration": "01:00:00",
+    "key": "2026-03-13-01"
+  }
+]
+```
 
 ---
 

@@ -3,6 +3,7 @@ package commands
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -93,6 +94,58 @@ func TestRunReportCmdJSONUsesCommandWriter(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "\"project\": \"tock\"")
 	assert.Contains(t, out.String(), "\"description\": \"refactor\"")
+}
+
+func TestRunReportCmdJSONAddsKeys(t *testing.T) {
+	// An entry that started the evening before is clipped to the day but keeps its own key.
+	dayStart := time.Date(2026, time.March, 14, 0, 0, 0, 0, time.Local)
+	overnightEnd := dayStart.Add(time.Hour)
+	reviewEnd := dayStart.Add(10 * time.Hour)
+	service := &stubActivityResolver{
+		getReportFn: func(context.Context, models.ActivityFilter) (*models.Report, error) {
+			return &models.Report{
+				Activities: []models.Activity{
+					{Project: "tock", Description: "overnight", StartTime: dayStart, EndTime: &overnightEnd},
+					{
+						Project: "tock", Description: "review", StartTime: dayStart.Add(9 * time.Hour), EndTime: &reviewEnd,
+						Notes: "[[Daily]]", Tags: []string{"api"},
+					},
+				},
+				Keys: []string{"2026-03-13-01", "2026-03-14-01"},
+			}, nil
+		},
+	}
+
+	cmd := newTestCLICommand(service)
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+
+	require.NoError(t, runReportCmd(cmd, &reportOptions{JSONOutput: true}))
+
+	var entries []map[string]any
+	require.NoError(t, json.Unmarshal(out.Bytes(), &entries))
+	require.Len(t, entries, 2)
+	assert.Equal(t, "2026-03-13-01", entries[0]["key"])
+	assert.Equal(t, "2026-03-14-01", entries[1]["key"])
+	for _, field := range []string{"description", "project", "start_time", "end_time", "notes", "tags", "duration"} {
+		assert.Contains(t, entries[1], field)
+	}
+	assert.Equal(t, "01:00:00", entries[1]["duration"])
+}
+
+func TestRunReportCmdJSONEmptyIsArray(t *testing.T) {
+	service := &stubActivityResolver{
+		getReportFn: func(context.Context, models.ActivityFilter) (*models.Report, error) {
+			return &models.Report{}, nil
+		},
+	}
+
+	cmd := newTestCLICommand(service)
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+
+	require.NoError(t, runReportCmd(cmd, &reportOptions{JSONOutput: true}))
+	assert.JSONEq(t, `[]`, out.String())
 }
 
 func TestRunReportCmdJSONSummaryGroupsByProjectSortedAndFormatted(t *testing.T) {

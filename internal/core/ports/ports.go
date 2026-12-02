@@ -22,6 +22,8 @@ type ActivityResolver interface {
 	GetLast(ctx context.Context) (*models.Activity, error)
 	// GetByKey returns the activity with a DATE-INDEX key such as 2026-11-18-02.
 	GetByKey(ctx context.Context, key string) (*models.Activity, error)
+	// Keys returns the DATE-INDEX key GetByKey resolves for each activity, "" for one that is not stored.
+	Keys(ctx context.Context, activities []models.Activity) ([]string, error)
 	Update(ctx context.Context, original models.Activity, req models.UpdateActivityRequest) (*models.Activity, error)
 	AddNote(ctx context.Context, activity models.Activity, note string) (*models.Activity, error)
 	AddTags(ctx context.Context, activity models.Activity, tags []string) (*models.Activity, error)

@@ -49,7 +49,7 @@ func runLastCmd(cmd *cobra.Command, opt *lastOptions) error {
 	}
 
 	if opt.JSONOutput {
-		return writeJSONTo(out, activities)
+		return writeKeyedJSONTo(ctx, out, service, activities)
 	}
 
 	if len(activities) == 0 {

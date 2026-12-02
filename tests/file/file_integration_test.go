@@ -227,6 +227,29 @@ func TestFileBackendJSONCommands(t *testing.T) {
 	_, stderr, err = runTock("add", "-p", "Day", "-d", "Morning", "-s", "2020-03-02 09:00", "-e", "2020-03-02 10:00")
 	require.NoError(t, err, stderr)
 
+	// The report clips the overnight entry to the day but keys it by the day it started.
+	type keyedActivity struct {
+		Key         string    `json:"key"`
+		Description string    `json:"description"`
+		StartTime   time.Time `json:"start_time"`
+	}
+	stdout, stderr, err = runTock("report", "--date", "2020-03-02", "--json")
+	require.NoError(t, err, stderr)
+	var reported []keyedActivity
+	require.NoError(t, json.Unmarshal([]byte(stdout), &reported))
+	require.Len(t, reported, 2)
+	assert.Equal(t, "Overnight", reported[0].Description)
+	assert.Equal(t, "2020-03-02", reported[0].StartTime.Format(time.DateOnly))
+	assert.Equal(t, "2020-03-01-01", reported[0].Key)
+	assert.Equal(t, "2020-03-02-01", reported[1].Key)
+
+	stdout, stderr, err = runTock("note", reported[0].Key, "past midnight", "--json")
+	require.NoError(t, err, stderr)
+	var noted keyedActivity
+	require.NoError(t, json.Unmarshal([]byte(stdout), &noted))
+	assert.Equal(t, "Overnight", noted.Description)
+	assert.Equal(t, "2020-03-01-01", noted.Key)
+
 	stdout, stderr, err = runTock("remove", "2020-03-02-01", "--yes", "--json")
 	require.NoError(t, err, stderr)
 	assert.Equal(t, "Morning", decodeActivity(t, stdout).Description)

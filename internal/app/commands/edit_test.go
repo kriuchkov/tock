@@ -158,6 +158,11 @@ func TestRunEditCmdJSONOutput(t *testing.T) {
 			updated := req.Apply(activity)
 			return &updated, nil
 		},
+		keysFn: func(_ context.Context, activities []models.Activity) ([]string, error) {
+			require.Len(t, activities, 1)
+			assert.Equal(t, "retro", activities[0].Description)
+			return []string{"2026-03-14-02"}, nil
+		},
 	}
 
 	var out bytes.Buffer
@@ -166,6 +171,7 @@ func TestRunEditCmdJSONOutput(t *testing.T) {
 	var decoded models.Activity
 	require.NoError(t, json.Unmarshal(out.Bytes(), &decoded))
 	assert.Equal(t, "retro", decoded.Description)
+	assert.Contains(t, out.String(), "\"key\": \"2026-03-14-02\"")
 }
 
 func TestRunEditCmdReplacesTagsAndNotes(t *testing.T) {

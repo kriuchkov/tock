@@ -251,15 +251,24 @@ func (s *service) reportKeys(ctx context.Context, filter models.ActivityFilter, 
 		return nil, nil
 	}
 
-	from, to := startDaySpan(kept)
-	if !holdsWholeDays(filter, from, to) {
-		var err error
-		found, err = s.repo.Find(ctx, models.ActivityFilter{FromDate: &from, ToDate: &to})
-		if err != nil {
-			return nil, errors.Wrap(err, "find activities by start day")
-		}
+	if from, to := startDaySpan(kept); !holdsWholeDays(filter, from, to) {
+		return s.Keys(ctx, kept)
 	}
 	return models.DayKeys(found, kept), nil
+}
+
+// Keys numbers each activity among everything that started on its day, as GetByKey resolves it.
+func (s *service) Keys(ctx context.Context, activities []models.Activity) ([]string, error) {
+	if len(activities) == 0 {
+		return nil, nil
+	}
+
+	from, to := startDaySpan(activities)
+	found, err := s.repo.Find(ctx, models.ActivityFilter{FromDate: &from, ToDate: &to})
+	if err != nil {
+		return nil, errors.Wrap(err, "find activities by start day")
+	}
+	return models.DayKeys(found, activities), nil
 }
 
 // startDaySpan returns the bounds of the local days the activities started on.

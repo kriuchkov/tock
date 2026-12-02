@@ -33,6 +33,15 @@ type stubActivityResolver struct {
 	continueFn  func(context.Context, models.ContinueActivityRequest) (*models.Activity, error)
 	stopAfterFn func(context.Context, models.WorkingHours, time.Time) (*models.Activity, error)
 	getByKeyFn  func(context.Context, string) (*models.Activity, error)
+	keysFn      func(context.Context, []models.Activity) ([]string, error)
+}
+
+// Keys returns no keys unless keysFn is set.
+func (s stubActivityResolver) Keys(ctx context.Context, activities []models.Activity) ([]string, error) {
+	if s.keysFn != nil {
+		return s.keysFn(ctx, activities)
+	}
+	return make([]string, len(activities)), nil
 }
 
 // GetByKey falls back to numbering what listFn returns for the key's day, like the service does.

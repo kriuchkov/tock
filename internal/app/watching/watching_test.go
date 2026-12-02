@@ -88,6 +88,10 @@ func (s stubResolver) GetByKey(context.Context, string) (*models.Activity, error
 	return nil, unconfiguredResolverCall()
 }
 
+func (s stubResolver) Keys(context.Context, []models.Activity) ([]string, error) {
+	return nil, unconfiguredResolverCall()
+}
+
 func (s stubResolver) Remove(context.Context, models.Activity) error {
 	return unconfiguredResolverCall()
 }

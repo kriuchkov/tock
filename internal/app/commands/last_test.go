@@ -24,6 +24,10 @@ func TestRunLastCmdJSONUsesCommandWriter(t *testing.T) {
 				EndTime:     &end,
 			}}, nil
 		},
+		keysFn: func(_ context.Context, activities []models.Activity) ([]string, error) {
+			require.Len(t, activities, 1)
+			return []string{"2026-03-14-03"}, nil
+		},
 	}
 
 	cmd := newTestCLICommand(service)
@@ -32,6 +36,7 @@ func TestRunLastCmdJSONUsesCommandWriter(t *testing.T) {
 
 	err := runLastCmd(cmd, &lastOptions{Limit: 3, JSONOutput: true})
 	require.NoError(t, err)
+	assert.Contains(t, out.String(), "\"key\": \"2026-03-14-03\"")
 	assert.Contains(t, out.String(), "\"project\": \"tock\"")
 	assert.Contains(t, out.String(), "\"description\": \"recent\"")
 }

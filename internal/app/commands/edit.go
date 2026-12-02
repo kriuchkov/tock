@@ -102,7 +102,10 @@ func runEditCmd(cmd *cobra.Command, args []string, opts *editOptions) error {
 		return errors.Wrap(err, "update activity")
 	}
 
-	return printEditedActivity(cmd, *updated, opts.JSONOutput)
+	if opts.JSONOutput {
+		return writeKeyedActivityJSONTo(ctx, cmd.OutOrStdout(), svc, *updated)
+	}
+	return printEditedActivity(cmd, *updated)
 }
 
 func resolveEditTarget(ctx context.Context, cmd *cobra.Command, args []string) (models.Activity, error) {
@@ -113,12 +116,8 @@ func resolveEditTarget(ctx context.Context, cmd *cobra.Command, args []string) (
 	return findActivityByIndex(ctx, svc, args[0])
 }
 
-func printEditedActivity(cmd *cobra.Command, activity models.Activity, jsonOutput bool) error {
+func printEditedActivity(cmd *cobra.Command, activity models.Activity) error {
 	out := cmd.OutOrStdout()
-	if jsonOutput {
-		return writeJSONTo(out, activity)
-	}
-
 	tf := getRuntime(cmd).TimeFormatter
 	endStr := text(cmd, "edit.running")
 	if activity.EndTime != nil {

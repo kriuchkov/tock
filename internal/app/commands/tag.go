@@ -50,7 +50,7 @@ func runTagCmd(cmd *cobra.Command, args []string, opts *tagOptions) error {
 
 	out := cmd.OutOrStdout()
 	if opts.JSONOutput {
-		return writeJSONTo(out, updated)
+		return writeKeyedActivityJSONTo(ctx, out, rt.ActivityService, *updated)
 	}
 
 	fmt.Fprintln(out, text(cmd, "tag.done"))

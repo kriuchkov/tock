@@ -1,10 +1,12 @@
 package models_test
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/kriuchkov/tock/internal/core/models"
 )
@@ -25,4 +27,34 @@ func TestFormatDuration(t *testing.T) {
 			assert.Equal(t, tt.want, models.FormatDuration(tt.d))
 		})
 	}
+}
+
+func TestReportEntry_MarshalJSONAddsKey(t *testing.T) {
+	start := time.Date(2026, time.March, 14, 9, 0, 0, 0, time.UTC)
+	end := start.Add(90 * time.Minute)
+	entry := models.ReportEntry{
+		Key: "2026-03-14-02",
+		Activity: models.Activity{
+			Description: "review",
+			Project:     "tock",
+			StartTime:   start,
+			EndTime:     &end,
+			Notes:       "[[Daily]]",
+			Tags:        []string{"api"},
+			UID:         "hidden",
+		},
+	}
+
+	data, err := json.Marshal(entry)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"key": "2026-03-14-02",
+		"description": "review",
+		"project": "tock",
+		"start_time": "2026-03-14T09:00:00Z",
+		"end_time": "2026-03-14T10:30:00Z",
+		"notes": "[[Daily]]",
+		"tags": ["api"],
+		"duration": "01:30:00"
+	}`, string(data))
 }

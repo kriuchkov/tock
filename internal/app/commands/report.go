@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"sort"
@@ -87,7 +86,7 @@ func writeReportOutput(
 		if opt.Summary {
 			return writeReportSummaryJSON(out, report)
 		}
-		return writeReportJSON(out, report.Activities)
+		return writeJSONTo(out, report.Entries())
 	}
 
 	if len(report.Activities) == 0 {
@@ -106,12 +105,6 @@ func writeReportOutput(
 	}
 
 	return writeReportTotalLine(cmd, out, report.TotalDuration)
-}
-
-func writeReportJSON(out io.Writer, activities []models.Activity) error {
-	encoder := json.NewEncoder(out)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(activities)
 }
 
 type projectSummaryJSON struct {

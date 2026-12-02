@@ -598,6 +598,74 @@ func (_c *MockActivityResolver_GetReport_Call) RunAndReturn(run func(ctx context
 	return _c
 }
 
+// Keys provides a mock function for the type MockActivityResolver
+func (_mock *MockActivityResolver) Keys(ctx context.Context, activities []models.Activity) ([]string, error) {
+	ret := _mock.Called(ctx, activities)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Keys")
+	}
+
+	var r0 []string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []models.Activity) ([]string, error)); ok {
+		return returnFunc(ctx, activities)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []models.Activity) []string); ok {
+		r0 = returnFunc(ctx, activities)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []models.Activity) error); ok {
+		r1 = returnFunc(ctx, activities)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockActivityResolver_Keys_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Keys'
+type MockActivityResolver_Keys_Call struct {
+	*mock.Call
+}
+
+// Keys is a helper method to define mock.On call
+//   - ctx context.Context
+//   - activities []models.Activity
+func (_e *MockActivityResolver_Expecter) Keys(ctx any, activities any) *MockActivityResolver_Keys_Call {
+	return &MockActivityResolver_Keys_Call{Call: _e.mock.On("Keys", ctx, activities)}
+}
+
+func (_c *MockActivityResolver_Keys_Call) Run(run func(ctx context.Context, activities []models.Activity)) *MockActivityResolver_Keys_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []models.Activity
+		if args[1] != nil {
+			arg1 = args[1].([]models.Activity)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockActivityResolver_Keys_Call) Return(strings []string, err error) *MockActivityResolver_Keys_Call {
+	_c.Call.Return(strings, err)
+	return _c
+}
+
+func (_c *MockActivityResolver_Keys_Call) RunAndReturn(run func(ctx context.Context, activities []models.Activity) ([]string, error)) *MockActivityResolver_Keys_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // List provides a mock function for the type MockActivityResolver
 func (_mock *MockActivityResolver) List(ctx context.Context, filter models.ActivityFilter) ([]models.Activity, error) {
 	ret := _mock.Called(ctx, filter)
