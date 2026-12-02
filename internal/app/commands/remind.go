@@ -39,6 +39,7 @@ func NewRemindCmd() *cobra.Command {
 
 	cmd.AddCommand(newRemindAddCmd())
 	cmd.AddCommand(newRemindListCmd())
+	cmd.AddCommand(newRemindAlertsCmd())
 	cmd.AddCommand(newRemindDoneCmd())
 	cmd.AddCommand(newRemindSnoozeCmd())
 	cmd.AddCommand(newRemindStartCmd())

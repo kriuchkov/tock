@@ -20,3 +20,24 @@ func TestRunTrayCmd_DisabledByDefault(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out.String(), "disabled")
 }
+
+func TestRunTrayStatus(t *testing.T) {
+	// The tray lock lives in HOME; a fresh one has no tray holding it.
+	t.Setenv("HOME", t.TempDir())
+
+	cmd := newTestCLICommand(&stubActivityResolver{})
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+
+	require.NoError(t, runTrayStatus(cmd, true))
+	assert.JSONEq(t, `{"enabled": false, "running": false}`, out.String())
+
+	getRuntime(cmd).Config.Tray.Enabled = true
+	out.Reset()
+	require.NoError(t, runTrayStatus(cmd, true))
+	assert.JSONEq(t, `{"enabled": true, "running": false}`, out.String())
+
+	out.Reset()
+	require.NoError(t, runTrayStatus(cmd, false))
+	assert.Equal(t, "Menu bar icon: enabled, not running\n", out.String())
+}

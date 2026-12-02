@@ -1,19 +1,27 @@
 package commands
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/go-faster/errors"
+
 	"github.com/kriuchkov/tock/internal/app/localization"
 	"github.com/kriuchkov/tock/internal/core/models"
+	"github.com/kriuchkov/tock/internal/core/ports"
 	"github.com/kriuchkov/tock/internal/timeutil"
 )
 
-// reminderNotifyGrace is how late a notification still goes out, e.g. after the Mac wakes up;
-// older ones are left to the overdue badge and lists.
-const reminderNotifyGrace = 15 * time.Minute
+const (
+	// reminderNotifyGrace is how late a notification still goes out, e.g. after the Mac wakes up;
+	// older ones are left to the overdue badge and lists.
+	reminderNotifyGrace = 15 * time.Minute
+	// trayReminderDays is how many days ahead the tray loads, enough for notify lead times up to a week.
+	trayReminderDays = 8
+)
 
 // reminderNotification is one banner.
 type reminderNotification struct {
@@ -59,9 +67,63 @@ func notifyMoments(occurrence models.ReminderOccurrence) []notifyMoment {
 	return moments
 }
 
-// due returns the notifications that came due by now and were not sent yet. When several
-// moments of one occurrence are due at once only the latest goes out. A missed occurrence only
-// notifies when it was snoozed.
+// reminderAlert is a notification due now: the moment of an occurrence it goes out for.
+type reminderAlert struct {
+	occurrence models.ReminderOccurrence
+	moment     notifyMoment
+}
+
+// key names the alert by reminder ID, occurrence day and moment, so it is sent once.
+func (a reminderAlert) key() string {
+	return fmt.Sprintf("%d@%s@%d", a.occurrence.Reminder.ID, a.occurrence.Key(), a.moment.at.Unix())
+}
+
+// dueAlerts returns the alerts due at now: for each occurrence the latest of its moments that came
+// due within reminderNotifyGrace, so when several are due at once only the latest goes out. A done
+// occurrence has none, and a missed one only when it was snoozed.
+func dueAlerts(occurrences []models.ReminderOccurrence, now time.Time) []reminderAlert {
+	var alerts []reminderAlert
+	for _, occurrence := range occurrences {
+		if occurrence.State.DoneAt != nil || (occurrence.Missed && occurrence.State.SnoozedUntil == nil) {
+			continue
+		}
+
+		var latest notifyMoment
+		found := false
+		for _, moment := range notifyMoments(occurrence) {
+			if !moment.at.After(now) && now.Sub(moment.at) < reminderNotifyGrace {
+				latest, found = moment, true
+			}
+		}
+		if found {
+			alerts = append(alerts, reminderAlert{occurrence: occurrence, moment: latest})
+		}
+	}
+	return alerts
+}
+
+// alertOccurrences loads the occurrences whose alerts can be due at now, as the tray does: the
+// loaded window plus the overdue ones, which reach occurrences snoozed from older days.
+func alertOccurrences(ctx context.Context, svc ports.ReminderResolver, now time.Time) ([]models.ReminderOccurrence, error) {
+	from, to := reminderLoadWindow(now)
+	occurrences, err := svc.Occurrences(ctx, from, to, now)
+	if err != nil {
+		return nil, errors.Wrap(err, "list reminders")
+	}
+	overdue, err := svc.Overdue(ctx, now)
+	if err != nil {
+		return nil, errors.Wrap(err, "list overdue reminders")
+	}
+	return models.MergeOccurrences(overdue, occurrences), nil
+}
+
+// reminderLoadWindow is the span the tray loads occurrences from: yesterday to trayReminderDays ahead.
+func reminderLoadWindow(now time.Time) (time.Time, time.Time) {
+	today, _ := timeutil.LocalDayBounds(now)
+	return today.AddDate(0, 0, -1), today.AddDate(0, 0, trayReminderDays)
+}
+
+// due returns the alerts due by now that were not sent yet, and remembers them as sent.
 func (n *reminderNotifier) due(occurrences []models.ReminderOccurrence, now time.Time) []reminderNotification {
 	for key, at := range n.sent {
 		if now.Sub(at) >= reminderNotifyGrace {
@@ -70,27 +132,13 @@ func (n *reminderNotifier) due(occurrences []models.ReminderOccurrence, now time
 	}
 
 	var out []reminderNotification
-	for _, occurrence := range occurrences {
-		if occurrence.State.DoneAt != nil || (occurrence.Missed && occurrence.State.SnoozedUntil == nil) {
+	for _, alert := range dueAlerts(occurrences, now) {
+		key := alert.key()
+		if _, sent := n.sent[key]; sent {
 			continue
 		}
-
-		var latest *notifyMoment
-		for _, moment := range notifyMoments(occurrence) {
-			if moment.at.After(now) || now.Sub(moment.at) >= reminderNotifyGrace {
-				continue
-			}
-			key := fmt.Sprintf("%d@%s@%d", occurrence.Reminder.ID, occurrence.Key(), moment.at.Unix())
-			if _, sent := n.sent[key]; sent {
-				continue
-			}
-			n.sent[key] = moment.at
-			current := moment
-			latest = &current
-		}
-		if latest != nil {
-			out = append(out, n.notification(occurrence, *latest, now))
-		}
+		n.sent[key] = alert.moment.at
+		out = append(out, n.notification(alert.occurrence, alert.moment, now))
 	}
 	return out
 }

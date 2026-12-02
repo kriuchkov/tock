@@ -21,8 +21,6 @@ import (
 const (
 	trayReminderTodaySlots    = 8
 	trayReminderTomorrowSlots = 5
-	// trayReminderDays is how many days ahead the tray loads, enough for notify lead times up to a week.
-	trayReminderDays = 8
 )
 
 // trayReminderAction is what a reminder's submenu item does.
@@ -131,8 +129,8 @@ func (r *trayReminders) forwardClicks(item *systray.MenuItem, slot int, action t
 
 // load reads the reminders from the store and rebuilds the submenu.
 func (r *trayReminders) load(ctx context.Context, now time.Time) {
-	today, _ := timeutil.LocalDayBounds(now)
-	occurrences, err := r.svc.Occurrences(ctx, today.AddDate(0, 0, -1), today.AddDate(0, 0, trayReminderDays), now)
+	from, to := reminderLoadWindow(now)
+	occurrences, err := r.svc.Occurrences(ctx, from, to, now)
 	if err != nil {
 		return
 	}

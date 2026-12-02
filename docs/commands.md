@@ -381,6 +381,33 @@ List overdue reminders and the next 7 days.
 - `--all`: Every reminder with its next occurrence
 - `--json`: Output in JSON format
 
+#### `remind alerts`
+
+Print the notifications the menu bar icon would send now, one line each: the lead time before a timed
+reminder, its due time, 09:00 for an all-day one, and the end of a snooze. An alert stays due for 15 minutes
+after its moment, and only the latest one of an occurrence is listed. Done occurrences have none, and missed
+ones only when snoozed. Nothing is remembered between runs, so a caller polling it tells repeats apart by `key`.
+It does not depend on `reminders.notifications`.
+
+- `--json`: Output a JSON array (`[]` when nothing is due)
+
+```json
+[
+  {
+    "key": "7@2026-12-02@1796200200",
+    "id": 7,
+    "date": "2026-12-02",
+    "at": "2026-12-02T09:30:00+01:00",
+    "title": "Team sync",
+    "subtitle": "in 10m",
+    "body": "09:40 · Work · repeats weekly on Wed"
+  }
+]
+```
+
+`key` is `<id>@<date>@<moment in Unix seconds>`; `date` is the occurrence day that `--date` takes in
+`remind done`, `snooze` and `start`; `title`, `subtitle` and `body` are the banner texts.
+
 #### `remind done`, `remind snooze`, `remind start`
 
 Act on the current occurrence: the overdue one (or one from an earlier day still snoozed), else the next one from today. `--date YYYY-MM-DD` picks another.

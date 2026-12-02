@@ -973,7 +973,7 @@ Only the latest missed occurrence of a repeating reminder counts as overdue; old
 
 Reminders are stored in `.tock/reminders.yaml` next to the activity log for the file, TodoTXT and TimeWarrior backends, and in a `reminders` table for SQLite.
 
-Notifications are plain macOS banners sent by the menu bar icon (below), so they only go out while it runs. Turn them off with `reminders.notifications: false`; the default snooze is `reminders.snooze` (`10m`).
+Notifications are plain macOS banners sent by the menu bar icon (below), so they only go out while it runs. Turn them off with `reminders.notifications: false`; the default snooze is `reminders.snooze` (`10m`). `tock remind alerts [--json]` prints the ones due now, for other tools to show.
 
 ### Menu Bar Icon (macOS)
 
@@ -991,6 +991,7 @@ tray:
 
 ```bash
 tock tray            # run the icon (blocks; Ctrl-C or the Quit menu item to stop)
+tock tray status     # is it enabled and running? --json prints {"enabled": true, "running": false}
 ```
 
 **Always-on (login agent):** register a launchd agent so the icon starts at every login and stays running:

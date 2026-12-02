@@ -16,6 +16,9 @@ func runTray(cmd *cobra.Command) error {
 // ensureTrayRunning is a no-op on non-macOS platforms.
 func ensureTrayRunning(*cobra.Command) {}
 
+// trayAlreadyRunning is always false: no menu bar icon runs on non-macOS platforms.
+func trayAlreadyRunning() bool { return false }
+
 func installTrayAgent(cmd *cobra.Command) error {
 	return errors.New(text(cmd, "tray.unsupported"))
 }

@@ -24,7 +24,44 @@ func NewTrayCmd() *cobra.Command {
 
 	cmd.AddCommand(newTrayInstallCmd())
 	cmd.AddCommand(newTrayUninstallCmd())
+	cmd.AddCommand(newTrayStatusCmd())
 	return cmd
+}
+
+func newTrayStatusCmd() *cobra.Command {
+	var jsonOutput bool
+	cmd := &cobra.Command{
+		Use:   "status",
+		Short: defaultText("tray.status.short"),
+		Args:  cobra.NoArgs,
+		RunE:  func(cmd *cobra.Command, _ []string) error { return runTrayStatus(cmd, jsonOutput) },
+	}
+	cmd.Flags().BoolVar(&jsonOutput, "json", false, defaultText("tray.status.flag.json"))
+	return cmd
+}
+
+// trayStatusJSON is what `tock tray status --json` prints.
+type trayStatusJSON struct {
+	Enabled bool `json:"enabled"`
+	Running bool `json:"running"`
+}
+
+func runTrayStatus(cmd *cobra.Command, jsonOutput bool) error {
+	status := trayStatusJSON{Enabled: getRuntime(cmd).Config.Tray.Enabled, Running: trayAlreadyRunning()}
+	out := cmd.OutOrStdout()
+	if jsonOutput {
+		return writeJSONTo(out, status)
+	}
+
+	enabled, running := text(cmd, "tray.status.disabled"), text(cmd, "tray.status.stopped")
+	if status.Enabled {
+		enabled = text(cmd, "tray.status.enabled")
+	}
+	if status.Running {
+		running = text(cmd, "tray.status.running")
+	}
+	fmt.Fprintln(out, text(cmd, "tray.status.line", enabled, running))
+	return nil
 }
 
 func newTrayInstallCmd() *cobra.Command {

@@ -21,6 +21,9 @@ func runTray(cmd *cobra.Command) error {
 // ensureTrayRunning is a no-op without cgo: there is no menu bar icon to spawn.
 func ensureTrayRunning(*cobra.Command) {}
 
+// trayAlreadyRunning is always false without cgo, which has no menu bar icon to run.
+func trayAlreadyRunning() bool { return false }
+
 func installTrayAgent(cmd *cobra.Command) error {
 	return errors.New(text(cmd, "tray.needs_cgo"))
 }
