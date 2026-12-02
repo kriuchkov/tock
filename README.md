@@ -594,6 +594,7 @@ Available Commands:
   analyze     Analyze your productivity patterns
   calendar    Show interactive calendar view
   completion  Generate the autocompletion script for the specified shell
+  config      Print the resolved backend, config file and data paths
   continue    Continues a previous activity
   current     Lists all currently running activities
   edit        Edit an existing activity

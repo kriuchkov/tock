@@ -57,6 +57,45 @@ func TestResolveFilePathExplicitOverrideExpandsTilde(t *testing.T) {
 	assert.Equal(t, filepath.Join(home, ".local/share/timewarrior/data"), got)
 }
 
+func TestSidecarPaths(t *testing.T) {
+	tests := []struct {
+		backend       string
+		filePath      string
+		wantNotes     string
+		wantReminders string
+	}{
+		{"file", "/data/tock.txt", "/data/.tock/notes", "/data/.tock/reminders.yaml"},
+		{backendTodoTXT, "/data/todo.txt", "/data/.tock/notes", "/data/.tock/reminders.yaml"},
+		{backendTimewarrior, "/tw/data", "/tw/.tock/notes", "/tw/.tock/reminders.yaml"},
+		{backendSqlite, "/data/tock.db", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.backend, func(t *testing.T) {
+			notesPath, remindersPath := sidecarPaths(tt.backend, tt.filePath)
+			assert.Equal(t, tt.wantNotes, notesPath)
+			assert.Equal(t, tt.wantReminders, remindersPath)
+		})
+	}
+}
+
+func TestLoadExposesAbsolutePaths(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	dir := t.TempDir()
+	t.Chdir(dir)
+	wd, err := os.Getwd()
+	require.NoError(t, err)
+
+	rt, err := Load(t.Context(), Request{Backend: "file", FilePath: "tock.txt", ConfigPath: "tock.yaml"})
+	require.NoError(t, err)
+
+	assert.Equal(t, "file", rt.Backend)
+	assert.Equal(t, filepath.Join(wd, "tock.yaml"), rt.ConfigFile)
+	assert.Equal(t, filepath.Join(wd, "tock.txt"), rt.DataPath)
+	assert.Equal(t, filepath.Join(wd, ".tock", "notes"), rt.NotesPath)
+	assert.Equal(t, filepath.Join(wd, ".tock", "reminders.yaml"), rt.RemindersPath)
+}
+
 func TestBuildTagColors_ConfigOnly(t *testing.T) {
 	cfgColors := map[string]string{"Work": "3", "Coding": "33"}
 	got := buildTagColors(cfgColors, "file", "/irrelevant/path", "", false)

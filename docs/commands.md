@@ -26,6 +26,7 @@ This document provides a comprehensive reference for all Tock commands, flags, a
   - [`ical`](#ical)
 - [Integrations](#integrations)
   - [`mcp`](#mcp)
+  - [`config`](#config)
 
 ## Core Commands
 
@@ -689,3 +690,42 @@ tock mcp uninstall --client claude-code|opencode [--scope user|project]
 - `--client string`: `claude-code` or `opencode` (required)
 - `--scope string`: `user` (all projects, default) or `project` (the current directory)
 - `--print`: Print the command and config entry instead of running the client's CLI (`install` only)
+
+---
+
+### `config`
+
+Print the backend and the files tock uses: the config file, the activity data, and the notes and reminders
+kept next to it. Paths are absolute. With the `sqlite` backend notes and reminders live in the database, so
+their paths are empty. Other tools can use it to find and watch tock's files.
+
+**Usage:**
+
+```bash
+tock config [flags]
+```
+
+**Examples:**
+
+```bash
+tock config                      # Print the resolved settings
+tock config --json               # Output as JSON
+tock config -b sqlite --json     # Settings for another backend
+```
+
+**Example output (`--json`):**
+
+```json
+{
+  "version": "1.2.3",
+  "backend": "file",
+  "config_file": "/home/user/.config/tock/tock.yaml",
+  "data_path": "/home/user/.tock.txt",
+  "notes_path": "/home/user/.tock/notes",
+  "reminders_path": "/home/user/.tock/reminders.yaml"
+}
+```
+
+**Flags:**
+
+- `--json`: Output in JSON format

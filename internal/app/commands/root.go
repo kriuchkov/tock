@@ -14,6 +14,7 @@ const (
 	defaultRecentActivitiesForCompletion = 1000
 	appName                              = "tock"
 	cmdVersion                           = "version"
+	cmdConfig                            = "config"
 )
 
 var loadRuntime = appruntime.Load
@@ -85,6 +86,7 @@ func NewRootCmd() *cobra.Command {
 	cmd.AddCommand(NewICalCmd())
 	cmd.AddCommand(NewTrayCmd())
 	cmd.AddCommand(NewMCPCmd())
+	cmd.AddCommand(NewConfigCmd())
 	cmd.AddCommand(NewVersionCmd())
 	return cmd
 }

@@ -44,6 +44,9 @@ type Runtime struct {
 	ReminderService ports.ReminderResolver
 	Backend         string
 	DataPath        string
+	ConfigFile      string
+	NotesPath       string
+	RemindersPath   string
 	Config          *config.Config
 	Viper           *viper.Viper
 	TimeFormatter   *timeutil.Formatter
@@ -81,8 +84,17 @@ func Load(ctx context.Context, req Request) (*Runtime, error) {
 		backend = cfg.Backend
 	}
 
-	filePath := resolveFilePath(backend, req.FilePath, cfg)
-	repos, err := initRepositories(ctx, backend, filePath)
+	filePath, err := absPath(resolveFilePath(backend, req.FilePath, cfg))
+	if err != nil {
+		return nil, errors.Wrap(err, "resolve data path")
+	}
+	configFile, err := absPath(loadedViper.ConfigFileUsed())
+	if err != nil {
+		return nil, errors.Wrap(err, "resolve config file path")
+	}
+
+	notesPath, remindersPath := sidecarPaths(backend, filePath)
+	repos, err := initRepositories(ctx, backend, filePath, notesPath, remindersPath)
 	if err != nil {
 		return nil, err
 	}
@@ -93,6 +105,9 @@ func Load(ctx context.Context, req Request) (*Runtime, error) {
 		ReminderService: reminder.NewService(repos.reminders, activityService),
 		Backend:         backend,
 		DataPath:        filePath,
+		ConfigFile:      configFile,
+		NotesPath:       notesPath,
+		RemindersPath:   remindersPath,
 		Config:          cfg,
 		Viper:           loadedViper,
 		TimeFormatter:   timeutil.NewFormatter(cfg.TimeFormat),
@@ -194,14 +209,22 @@ type repositories struct {
 	reminders  ports.ReminderRepository
 }
 
-func initRepositories(ctx context.Context, backend, filePath string) (repositories, error) {
+// sidecarPaths returns the notes dir and reminders.yaml kept next to the data; sqlite has none.
+func sidecarPaths(backend, filePath string) (string, string) {
+	if backend == backendSqlite {
+		return "", ""
+	}
 	sidecarBase := filePath
 	if sidecarBase == "" {
 		sidecarBase, _ = os.UserHomeDir()
 	}
 	sidecarDir := filepath.Join(filepath.Dir(sidecarBase), ".tock")
-	notesRepo := notes.NewRepository(filepath.Join(sidecarDir, "notes"))
-	remindersRepo := reminders.NewRepository(filepath.Join(sidecarDir, "reminders.yaml"))
+	return filepath.Join(sidecarDir, "notes"), filepath.Join(sidecarDir, "reminders.yaml")
+}
+
+func initRepositories(ctx context.Context, backend, filePath, notesPath, remindersPath string) (repositories, error) {
+	notesRepo := notes.NewRepository(notesPath)
+	remindersRepo := reminders.NewRepository(remindersPath)
 
 	switch backend {
 	case backendTodoTXT:
@@ -238,6 +261,14 @@ func resolveFilePath(backend, filePath string, cfg *config.Config) string {
 	default:
 		return expandTilde(cfg.File.Path)
 	}
+}
+
+// absPath makes a path absolute, keeping an empty one empty.
+func absPath(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	return filepath.Abs(path)
 }
 
 // expandTilde replaces a leading "~" with the current user's home directory.
