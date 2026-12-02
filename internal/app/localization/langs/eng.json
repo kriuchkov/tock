@@ -379,7 +379,7 @@
   "remind.list.all_header": " ID\tNext\tTitle\tRepeat\tProject",
   "remind.list.empty": "No reminders.",
   "remind.alerts.short": "Print the reminder notifications due now",
-  "remind.alerts.long": "Print the notifications the menu bar icon would send now: an alert stays due for 15 minutes after its\nmoment (the lead time, the due time, or the end of a snooze), so other tools can show reminders too.\nNothing is remembered between runs; the key in the JSON output tells repeats apart.",
+  "remind.alerts.long": "Print the notifications the menu bar icon would send now: an alert stays due for 15 minutes after its\nmoment (the lead time, the due time, or the end of a snooze), so other tools can show reminders too.\nNothing is remembered between runs; the key in the JSON output tells repeats apart.\nWith reminders.notifications off, nothing is listed.",
   "remind.alerts.empty": "No reminder alerts.",
   "remind.alerts.line": "%d  %s — %s · %s",
   "remind.done.short": "Mark a reminder occurrence as done",

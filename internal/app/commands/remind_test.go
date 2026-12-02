@@ -42,6 +42,7 @@ func newRemindHarness(t *testing.T) *remindHarness {
 	svc := reminder.NewService(reminders.NewRepository(filepath.Join(t.TempDir(), "reminders.yaml")), activities)
 	cfg := &config.Config{}
 	cfg.Reminders.Snooze = 15 * time.Minute
+	cfg.Reminders.Notifications = true
 	return &remindHarness{
 		t:          t,
 		svc:        svc,

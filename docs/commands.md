@@ -387,7 +387,7 @@ Print the notifications the menu bar icon would send now, one line each: the lea
 reminder, its due time, 09:00 for an all-day one, and the end of a snooze. An alert stays due for 15 minutes
 after its moment, and only the latest one of an occurrence is listed. Done occurrences have none, and missed
 ones only when snoozed. Nothing is remembered between runs, so a caller polling it tells repeats apart by `key`.
-It does not depend on `reminders.notifications`.
+With `reminders.notifications` off the menu bar icon sends nothing, so nothing is listed either.
 
 - `--json`: Output a JSON array (`[]` when nothing is due)
 

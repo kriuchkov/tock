@@ -90,3 +90,13 @@ func TestRemindAlertsJSON(t *testing.T) {
 	h.mustRun("done", "1")
 	assert.Equal(t, "[]\n", h.mustRun("alerts", "--json"))
 }
+
+func TestRemindAlertsNotificationsOff(t *testing.T) {
+	h := newRemindHarness(t)
+	h.mustRun("add", "Team sync", "--at", "14:20")
+	require.NotEqual(t, "[]\n", h.mustRun("alerts", "--json"))
+
+	h.rt.Config.Reminders.Notifications = false
+	assert.Equal(t, "[]\n", h.mustRun("alerts", "--json"), "the tray would send nothing, so nothing is listed")
+	assert.Equal(t, "No reminder alerts.\n", h.mustRun("alerts"))
+}

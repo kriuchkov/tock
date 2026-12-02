@@ -38,21 +38,25 @@ type reminderAlertJSON struct {
 }
 
 // runRemindAlerts prints the notifications the tray would send now. It keeps no state, so an alert
-// stays listed for reminderNotifyGrace; its key tells repeats apart.
+// stays listed for reminderNotifyGrace; its key tells repeats apart. With reminders.notifications
+// off the tray sends none, so there are none to list either.
 func runRemindAlerts(cmd *cobra.Command, opts *remindAlertsOptions) error {
 	svc, err := getReminderService(cmd)
 	if err != nil {
 		return err
 	}
 	now := reminderNow()
-
-	occurrences, err := alertOccurrences(cmd.Context(), svc, now)
-	if err != nil {
-		return err
-	}
-	alerts := dueAlerts(occurrences, now)
-
 	rt := getRuntime(cmd)
+
+	var alerts []reminderAlert
+	if rt.Config.Reminders.Notifications {
+		occurrences, loadErr := alertOccurrences(cmd.Context(), svc, now)
+		if loadErr != nil {
+			return loadErr
+		}
+		alerts = dueAlerts(occurrences, now)
+	}
+
 	banners := newReminderNotifier(rt.Localizer, rt.TimeFormatter)
 	out := cmd.OutOrStdout()
 
