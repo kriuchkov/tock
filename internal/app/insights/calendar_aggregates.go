@@ -64,7 +64,7 @@ func BuildDailyReports(activities []models.Activity, now time.Time) map[string]*
 				dailyReport = newDailyReport()
 				dailyReports[dailyKey] = dailyReport
 			}
-			addActivityToReport(dailyReport, dailyAct)
+			addActivityToReport(dailyReport, dailyAct, now)
 		}
 	}
 
@@ -87,7 +87,7 @@ func BuildMonthlyReports(activities []models.Activity, year int, now time.Time) 
 				monthReport = newDailyReport()
 				monthlyReports[month] = monthReport
 			}
-			addActivityToReport(monthReport, dailyAct)
+			addActivityToReport(monthReport, dailyAct, now)
 		}
 	}
 
@@ -248,9 +248,12 @@ func newDailyReport() *models.Report {
 	}
 }
 
-func addActivityToReport(report *models.Report, act models.Activity) {
+func addActivityToReport(report *models.Report, act models.Activity, now time.Time) {
 	report.Activities = append(report.Activities, act)
-	dur := act.Duration()
+	dur := now.Sub(act.StartTime)
+	if act.EndTime != nil {
+		dur = act.Duration()
+	}
 	report.TotalDuration += dur
 
 	projectReport, ok := report.ByProject[act.Project]
