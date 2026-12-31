@@ -169,8 +169,7 @@ func (s *service) StopAfterWorkingHours(ctx context.Context, hours models.Workin
 }
 
 func (s *service) Add(ctx context.Context, req models.AddActivityRequest) (*models.Activity, error) {
-	// Saving over a taken start time would replace the activity that is there.
-	if err := s.ensureStartTimeFree(ctx, models.Activity{}, req.StartTime); err != nil {
+	if err := s.ensureNothingReplaced(ctx, req.StartTime); err != nil {
 		return nil, err
 	}
 
@@ -531,6 +530,25 @@ func (s *service) ensureStartTimeFree(ctx context.Context, original models.Activ
 
 	if original.StartTime.Truncate(time.Minute).Equal(startTime.Truncate(time.Minute)) {
 		sameStart--
+	}
+	if sameStart > 0 {
+		return coreErrors.ErrStartTimeConflict
+	}
+	return nil
+}
+
+// ensureNothingReplaced rejects a new activity that the backend would save over
+// another one. That takes the same start time, or the same minute in the Bartib file.
+func (s *service) ensureNothingReplaced(ctx context.Context, startTime time.Time) error {
+	taken := startTime.Equal
+	if _, ok := s.repo.(ports.ActivityAppender); ok {
+		taken = func(t time.Time) bool {
+			return t.Truncate(time.Minute).Equal(startTime.Truncate(time.Minute))
+		}
+	}
+	sameStart, err := s.countActivitiesOnDay(ctx, startTime, taken)
+	if err != nil {
+		return err
 	}
 	if sameStart > 0 {
 		return coreErrors.ErrStartTimeConflict
