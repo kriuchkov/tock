@@ -75,6 +75,24 @@ func TestParseActivity(t *testing.T) {
 			},
 			wantErr: false,
 		},
+		{
+			name: "escaped pipes and backslashes",
+			line: `2023-10-27 12:00 | a\|b | Fix login \| C:\\tmp`,
+			want: &models.Activity{
+				StartTime:   localTime(2023, 10, 27, 12, 0, 0),
+				Project:     "a|b",
+				Description: `Fix login | C:\tmp`,
+			},
+		},
+		{
+			name: "unescaped pipe and backslash from an older version",
+			line: `2023-10-27 12:00 | Project B | Fix login | C:\tmp`,
+			want: &models.Activity{
+				StartTime:   localTime(2023, 10, 27, 12, 0, 0),
+				Project:     "Project B",
+				Description: `Fix login | C:\tmp`,
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -123,6 +141,15 @@ func TestFormatActivity(t *testing.T) {
 				Description: "Meeting",
 			},
 			want: "2023-10-27 12:00 | Project B | Meeting",
+		},
+		{
+			name: "activity with pipes and backslashes",
+			activity: models.Activity{
+				StartTime:   localTime(2023, 10, 27, 12, 0, 0),
+				Project:     "a|b",
+				Description: `Fix login | C:\tmp`,
+			},
+			want: `2023-10-27 12:00 | a\|b | Fix login \| C:\\tmp`,
 		},
 	}
 
