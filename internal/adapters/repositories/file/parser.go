@@ -18,14 +18,15 @@ const (
 )
 
 func ParseActivity(line string) (*models.Activity, error) {
-	parts := strings.Split(line, "|")
+	parts := splitFields(line)
 	if len(parts) < 3 {
 		return nil, ErrSkip // Not an activity line
 	}
 
 	timePart := strings.TrimSpace(parts[0])
 	project := strings.TrimSpace(parts[1])
-	description := strings.TrimSpace(parts[2])
+	// Lines written before "|" was escaped can hold more fields; they belong to the description.
+	description := strings.TrimSpace(strings.Join(parts[2:], "|"))
 
 	var start, end time.Time
 	var err error
@@ -69,12 +70,39 @@ func parseTime(s string) (time.Time, error) {
 	return time.ParseInLocation(timeLayoutSec, s, time.Local)
 }
 
+// escapeField escapes a field the way Bartib does, so "|" inside it doesn't end it.
+func escapeField(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `|`, `\|`)
+}
+
+// splitFields splits a line at each unescaped "|" and unescapes the fields. A backslash
+// before any other character is kept, since it was typed by hand or saved unescaped.
+func splitFields(line string) []string {
+	var fields []string
+	var field strings.Builder
+	for i := 0; i < len(line); i++ {
+		switch {
+		case line[i] == '\\' && i+1 < len(line) && (line[i+1] == '\\' || line[i+1] == '|'):
+			i++
+			field.WriteByte(line[i])
+		case line[i] == '|':
+			fields = append(fields, field.String())
+			field.Reset()
+		default:
+			field.WriteByte(line[i])
+		}
+	}
+	return append(fields, field.String())
+}
+
 func FormatActivity(a models.Activity) string {
 	startStr := a.StartTime.Format(timeLayoutMin)
+	project := escapeField(a.Project)
+	description := escapeField(a.Description)
 
 	if a.EndTime != nil {
 		endStr := a.EndTime.Format(timeLayoutMin)
-		return fmt.Sprintf("%s - %s | %s | %s", startStr, endStr, a.Project, a.Description)
+		return fmt.Sprintf("%s - %s | %s | %s", startStr, endStr, project, description)
 	}
-	return fmt.Sprintf("%s | %s | %s", startStr, a.Project, a.Description)
+	return fmt.Sprintf("%s | %s | %s", startStr, project, description)
 }

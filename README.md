@@ -1025,7 +1025,7 @@ Activities are stored in plaintext format (compatible with Bartib):
   2025-12-10 13:00 | Another Project | Ongoing task
 ```
 
-You can edit this file manually with any text editor.
+You can edit this file manually with any text editor. As in Bartib, write `|` inside a project or description as `\|`, and `\` as `\\`.
 
 ## Shell Completion
 
