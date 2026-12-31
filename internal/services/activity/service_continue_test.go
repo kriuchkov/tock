@@ -54,6 +54,24 @@ func TestService_Continue_StartsRecentActivityWithOverrides(t *testing.T) {
 	assert.Equal(t, "Sync design", got.Description)
 }
 
+func TestService_GetRecent_OrdersByStartTime(t *testing.T) {
+	repo := portsmocks.NewMockActivityRepository(t)
+	svc := activity.NewService(repo, nil)
+
+	today := time.Date(2026, 11, 18, 14, 0, 0, 0, time.Local)
+	yesterday := today.AddDate(0, 0, -1)
+	repo.EXPECT().Find(mock.Anything, mock.Anything).Return([]models.Activity{
+		{Project: "Today", StartTime: today, EndTime: endedAt(today, time.Hour)},
+		{Project: "Added later", StartTime: yesterday, EndTime: endedAt(yesterday, time.Hour)},
+	}, nil)
+
+	recent, err := svc.GetRecent(context.Background(), 2)
+	require.NoError(t, err)
+	require.Len(t, recent, 2)
+	assert.Equal(t, "Today", recent[0].Project)
+	assert.Equal(t, "Added later", recent[1].Project)
+}
+
 func TestService_Continue_RejectsMissingIndex(t *testing.T) {
 	repo := portsmocks.NewMockActivityRepository(t)
 	svc := activity.NewService(repo, nil)
