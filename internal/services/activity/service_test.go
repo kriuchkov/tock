@@ -304,6 +304,20 @@ func TestService_Start(t *testing.T) {
 	}
 }
 
+func TestService_Add_RejectsStartTimeCollision(t *testing.T) {
+	start := time.Date(2026, time.March, 14, 9, 0, 0, 0, time.Local)
+	repo := portsmocks.NewMockActivityRepository(t)
+	repo.EXPECT().Find(mock.Anything, mock.Anything).Return([]models.Activity{{Project: "other", StartTime: start}}, nil)
+
+	svc := activity.NewService(repo, nil)
+
+	_, err := svc.Add(context.Background(), models.AddActivityRequest{
+		Project: "tock", Description: "task", StartTime: start, EndTime: start.Add(time.Hour),
+	})
+	require.ErrorIs(t, err, coreErrors.ErrStartTimeConflict)
+	repo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
 func TestService_GetReport_ClipsCrossDayActivityAtDayEnd(t *testing.T) {
 	repo := portsmocks.NewMockActivityRepository(t)
 	svc := activity.NewService(repo, nil)

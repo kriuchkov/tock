@@ -55,7 +55,11 @@ func (s *service) Start(ctx context.Context, req models.StartActivityRequest) (*
 		Tags:        req.Tags,
 	}
 
-	if saveErr := s.repo.Save(ctx, newActivity); saveErr != nil {
+	save := s.repo.Save
+	if appender, ok := s.repo.(ports.ActivityAppender); ok {
+		save = appender.Append
+	}
+	if saveErr := save(ctx, newActivity); saveErr != nil {
 		return nil, errors.Wrap(saveErr, "save activity")
 	}
 
@@ -165,6 +169,11 @@ func (s *service) StopAfterWorkingHours(ctx context.Context, hours models.Workin
 }
 
 func (s *service) Add(ctx context.Context, req models.AddActivityRequest) (*models.Activity, error) {
+	// Saving over a taken start time would replace the activity that is there.
+	if err := s.ensureStartTimeFree(ctx, models.Activity{}, req.StartTime); err != nil {
+		return nil, err
+	}
+
 	newActivity := models.Activity{
 		Description: req.Description,
 		Project:     req.Project,

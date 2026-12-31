@@ -3,6 +3,7 @@ package file_test
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/kriuchkov/tock/internal/adapters/repositories/file"
 	"github.com/kriuchkov/tock/internal/core/models"
+	"github.com/kriuchkov/tock/internal/core/ports"
 	"github.com/kriuchkov/tock/internal/timeutil"
 )
 
@@ -211,6 +213,44 @@ func TestRepository_Save(t *testing.T) {
 	activities, err := repo.Find(context.Background(), models.ActivityFilter{})
 	require.NoError(t, err)
 	assert.Len(t, activities, 2)
+}
+
+func TestRepository_KeepsActivitiesStartedInTheSameMinute(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tock.txt")
+	repo := file.NewRepository(path)
+	appender, ok := repo.(ports.ActivityAppender)
+	require.True(t, ok)
+	ctx := context.Background()
+	assertContent := func(want string) {
+		t.Helper()
+		content, err := os.ReadFile(path)
+		require.NoError(t, err)
+		assert.Equal(t, want, string(content))
+	}
+
+	start := time.Date(2023, 10, 27, 9, 0, 10, 0, time.Local)
+	first := models.Activity{Project: "A", Description: "first", StartTime: start}
+	require.NoError(t, appender.Append(ctx, first))
+	first.EndTime = &start
+	require.NoError(t, repo.Save(ctx, first))
+
+	second := models.Activity{Project: "B", Description: "second", StartTime: start.Add(20 * time.Second)}
+	require.NoError(t, appender.Append(ctx, second))
+	assertContent("2023-10-27 09:00 - 2023-10-27 09:00 | A | first\n2023-10-27 09:00 | B | second\n")
+
+	last, err := repo.FindLast(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "B", last.Project)
+
+	second.EndTime = &second.StartTime
+	require.NoError(t, repo.Save(ctx, second))
+	second.EndTime = nil
+	require.NoError(t, appender.Append(ctx, second))
+	assertContent("2023-10-27 09:00 - 2023-10-27 09:00 | A | first\n2023-10-27 09:00 | B | second\n")
+
+	first.StartTime = start.Truncate(time.Minute)
+	require.NoError(t, repo.Remove(ctx, first))
+	assertContent("2023-10-27 09:00 | B | second\n")
 }
 
 func TestRepository_FindLast_WithAddedHistoricalActivity(t *testing.T) {

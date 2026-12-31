@@ -117,8 +117,8 @@ func (r *repository) FindLast(_ context.Context) (*models.Activity, error) {
 			continue
 		}
 		if act != nil {
-			// Keep the activity with the latest start time
-			if lastAct == nil || act.StartTime.After(lastAct.StartTime) {
+			// Keep the activity with the latest start time, the later line if they share a minute
+			if lastAct == nil || !act.StartTime.Before(lastAct.StartTime) {
 				lastAct = act
 			}
 		}
@@ -133,10 +133,28 @@ func (r *repository) FindLast(_ context.Context) (*models.Activity, error) {
 }
 
 func (r *repository) Save(_ context.Context, activity models.Activity) error {
-	return fileio.Update(r.filePath, func() error { return r.save(activity) })
+	return fileio.Update(r.filePath, func() error {
+		return r.save(activity, func(models.Activity) bool { return true })
+	})
 }
 
-func (r *repository) save(activity models.Activity) error {
+// Append adds a new activity and keeps the ones that started in the same minute. Only the same
+// work without any time in it is replaced, so stopping and continuing it at once leaves one line.
+func (r *repository) Append(_ context.Context, activity models.Activity) error {
+	return fileio.Update(r.filePath, func() error {
+		return r.save(activity, func(stored models.Activity) bool {
+			return sameWork(stored, activity) && (stored.EndTime == nil || !stored.EndTime.After(stored.StartTime))
+		})
+	})
+}
+
+func sameWork(a, b models.Activity) bool {
+	return a.Project == b.Project && a.Description == b.Description
+}
+
+// save replaces the last line that started in the activity's minute if replaces accepts it,
+// and adds a line otherwise.
+func (r *repository) save(activity models.Activity, replaces func(models.Activity) bool) error {
 	lines, err := r.readLines()
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -158,8 +176,10 @@ func (r *repository) save(activity models.Activity) error {
 		// Since file format might have lower precision (minutes), we compare formatted strings or truncated times.
 		// Using Unix() comparison for simplicity, assuming minute precision is enough for uniqueness in this context.
 		if act != nil && act.StartTime.Unix()/60 == activity.StartTime.Unix()/60 {
-			lines[i] = FormatActivity(activity)
-			updated = true
+			if replaces(*act) {
+				lines[i] = FormatActivity(activity)
+				updated = true
+			}
 			break
 		}
 	}
@@ -187,14 +207,21 @@ func (r *repository) remove(activity models.Activity) error {
 		return errors.Wrap(err, "read lines")
 	}
 
+	target := findLine(lines, activity)
+	if target < 0 {
+		return errors.New("activity not found")
+	}
+
 	var newLines []string
-	removed := false
 
 	// Iterate over lines.
 	// We want to avoid consecutive empty lines if removing an item causes it.
 	// We implement a simple cleanup: remove consecutive empty lines.
 
-	for _, line := range lines {
+	for i, line := range lines {
+		if i == target {
+			continue
+		}
 		trimmed := strings.TrimSpace(line)
 
 		// If current line is empty, check if previous was also empty in our new list.
@@ -208,17 +235,6 @@ func (r *repository) remove(activity models.Activity) error {
 			newLines = append(newLines, line)
 			continue
 		}
-
-		act, parseErr := ParseActivity(line)
-		if parseErr != nil {
-			newLines = append(newLines, line)
-			continue
-		}
-
-		if act.StartTime.Equal(activity.StartTime) {
-			removed = true
-			continue
-		}
 		newLines = append(newLines, line)
 	}
 
@@ -229,14 +245,27 @@ func (r *repository) remove(activity models.Activity) error {
 		}
 	}
 
-	if !removed {
-		return errors.New("activity not found")
-	}
-
 	if err = r.writeLines(newLines); err != nil {
 		return errors.Wrap(err, "write lines")
 	}
 	return nil
+}
+
+// findLine returns the index of the activity's line, or -1. If several activities start at
+// the same time, the one with the same project and description wins.
+func findLine(lines []string, activity models.Activity) int {
+	found := -1
+	for i, line := range lines {
+		act, err := ParseActivity(line)
+		if err != nil || !act.StartTime.Equal(activity.StartTime) {
+			continue
+		}
+		if sameWork(*act, activity) {
+			return i
+		}
+		found = i
+	}
+	return found
 }
 
 func (r *repository) readLines() ([]string, error) {
