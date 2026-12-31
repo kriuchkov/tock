@@ -328,6 +328,9 @@ func (s *service) GetRecent(ctx context.Context, limit int) ([]models.Activity, 
 		return nil, err
 	}
 
+	// The file and TodoTXT backends return entries as they were written, so one added later for an earlier time is last.
+	slices.SortStableFunc(all, func(a, b models.Activity) int { return a.StartTime.Compare(b.StartTime) })
+
 	var recent []models.Activity
 	seen := make(map[string]bool)
 
